@@ -64,6 +64,10 @@ Top bid WebSocket streams are available per-region and with geo-steering:
 
 See [WebSockets](./websockets) for details on the stream format.
 
+## UDP Top Bid Stream
+
+A UDP top bid stream is available for testing on mainnet. It carries the same update as the v2 WebSocket. See [UDP Top Bid](./udp) for the format. Contact us for the endpoint, an API key, and connection details on [Telegram](https://t.me/AestusRelay) or via [email](mailto:contact@aestus.live).
+
 ## Data API
 
 Public v1 and v2 Data API endpoints are available on all regional and geo-steered hosts for querying delivered payloads, received builder bids, validator registrations, and merged blocks. See [Data API](./data-api) for paths, schemas, and rate limits.

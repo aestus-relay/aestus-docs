@@ -12,6 +12,8 @@ Top bids are SSZ encoded and compatible with the [Titan Relay specs](https://doc
 - **v1**: milliseconds 
 - **v2**: nanoseconds
 
+The same top bid is also available over UDP. See [UDP Top Bid](./udp).
+
 ## Addresses
 
 ### Mainnet

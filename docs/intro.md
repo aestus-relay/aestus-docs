@@ -23,5 +23,6 @@ Both networks run in multiple regions (EU, US) with geo-steering. Traffic is aut
 - [Timing Games](./validator/timing-games)
 - [Rate Limits](./endpoints/rate-limits)
 - [WebSocket Endpoints](./endpoints/websockets)
+- [UDP Top Bid Stream](./endpoints/udp)
 - [Data API](./endpoints/data-api)
 - [Support Channels](./support)
