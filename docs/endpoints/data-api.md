@@ -7,28 +7,33 @@ sidebar_position: 5
 
 The Aestus relay exposes public HTTP `GET` endpoints for querying delivered payloads, received builder bids, validator registrations, and merged block metadata on both `mainnet` and `hoodi`.
 
-All regions read from the same underlying archival database within an environment. You can query either the geo-steered host (`https://aestus.live`, `https://hoodi.aestus.live`) or a specific regional host (`https://eu.aestus.live`, `https://na.aestus.live`, `https://eu.hoodi.aestus.live`, `https://na.hoodi.aestus.live`).
+All Data API endpoints — across both V1 and V2 combined — share a global **[10 requests/second per IP](./rate-limits#data-api-endpoints)** rate limit.
 
-## Public Endpoints
+## V1 Endpoints
 
-| Endpoint | Version | Rate Limit | Description |
-| --- | --- | --- | --- |
-| `/relay/v1/data/bidtraces/proposer_payload_delivered` | v1 | Unthrottled | Delivered block bidtraces (deduplicated by `block_hash`) |
-| `/relay/v2/data/bidtraces/proposer_payload_delivered` | v2 | Unthrottled | Delivered block bidtraces with `region` |
-| `/relay/v1/data/bidtraces/builder_blocks_received` | v1 | `10 req/s` per IP (shared with v2) | Builder bid submissions (deduplicated by `block_hash`) |
-| `/relay/v2/data/bidtraces/builder_blocks_received` | v2 | `10 req/s` per IP (shared with v1) | Per-region builder bid submissions with `region` and `live_ts` |
-| `/relay/v1/data/validator_registration` | v1 | Unthrottled | Latest signed validator registration for `pubkey` |
-| `/relay/v1/data/merged_blocks` | v1 | `10 req/s` per IP | Block-merging summary and revenue split for `slot` |
-| `/relay/v1/data/merged_txs` | v1 | Unthrottled | Inclusion status of `tx_hash` in a merged block for `slot` |
+| Endpoint | Description |
+| --- | --- |
+| `/relay/v1/data/bidtraces/proposer_payload_delivered` | Delivered block bidtraces (deduplicated by `block_hash`) |
+| `/relay/v1/data/bidtraces/builder_blocks_received` | Builder bid submissions (deduplicated by `block_hash`) |
+| `/relay/v1/data/validator_registration` | Latest signed validator registration for `pubkey` |
+| `/relay/v1/data/merged_blocks` | Block-merging summary and revenue split for `slot` |
+| `/relay/v1/data/merged_txs` | Inclusion status of `tx_hash` in a merged block for `slot` |
 
-`validator_registration`, `merged_blocks`, and `merged_txs` are v1-only; `/relay/v2/data/*` paths exist only for `proposer_payload_delivered` and `builder_blocks_received`.
+## V2 Endpoints
+
+| Endpoint | Description |
+| --- | --- |
+| `/relay/v2/data/bidtraces/proposer_payload_delivered` | Delivered block bidtraces with `region` |
+| `/relay/v2/data/bidtraces/builder_blocks_received` | Per-region builder bid submissions with `region` and `live_ts` |
+
+`validator_registration`, `merged_blocks`, and `merged_txs` are V1-only; `/relay/v2/data/*` paths exist only for `proposer_payload_delivered` and `builder_blocks_received`.
 
 ## Delivered Payloads (`proposer_payload_delivered`)
 
 Returns bidtraces for blocks delivered to proposers through Aestus.
 
-- **v1:** `GET /relay/v1/data/bidtraces/proposer_payload_delivered`
-- **v2:** `GET /relay/v2/data/bidtraces/proposer_payload_delivered`
+- **V1:** `GET /relay/v1/data/bidtraces/proposer_payload_delivered`
+- **V2:** `GET /relay/v2/data/bidtraces/proposer_payload_delivered`
 
 ### Query Parameters
 
@@ -45,9 +50,9 @@ All parameters are optional:
 | `builder_pubkey` | `0x` hex (48 bytes) | Filter by builder BLS public key. |
 | `order_by` | `string` | `value` (ascending) or `-value` (descending). Omit to sort by slot descending. |
 
-### v2 Differences and Polling Guidance
+### V2 Differences and Polling Guidance
 
-v2 returns the same fields as v1 plus `region`:
+V2 returns the same fields as V1 plus `region`:
 
 ```json
 [
@@ -69,14 +74,14 @@ v2 returns the same fields as v1 plus `region`:
 ```
 
 - **`region` (`string | null`):** Relay region that delivered the payload (`"LON"` for Europe / London, `"BHS"` for North America / Beauharnois). Historical rows may contain older edge region codes or `null` for blocks recorded before region tracking.
-- **Polling interval (`>= 12s` on v2):** Responses on `/relay/v2/data/bidtraces/proposer_payload_delivered` are cached with a 12-second time-to-idle (`TTI`) keyed by query parameters. Polling the exact same unfiltered query (for example `?limit=10`) more frequently than once every 12 seconds resets the idle timer and continues serving the cached response. Poll once per slot (`>= 12s`) or query specific `slot` / `cursor` values.
+- **Polling interval (`>= 12s` on V2):** Responses on `/relay/v2/data/bidtraces/proposer_payload_delivered` are cached with a 12-second time-to-idle (`TTI`) keyed by query parameters. Polling the exact same unfiltered query (for example `?limit=10`) more frequently than once every 12 seconds resets the idle timer and continues serving the cached response. Poll once per slot (`>= 12s`) or query specific `slot` / `cursor` values.
 
 ## Builder Bids Received (`builder_blocks_received`)
 
 Returns builder block submissions received by the relay. Bid submission records are retained for **90 days**.
 
-- **v1:** `GET /relay/v1/data/bidtraces/builder_blocks_received`
-- **v2:** `GET /relay/v2/data/bidtraces/builder_blocks_received`
+- **V1:** `GET /relay/v1/data/bidtraces/builder_blocks_received`
+- **V2:** `GET /relay/v2/data/bidtraces/builder_blocks_received`
 
 ### Query Parameters
 
@@ -90,9 +95,9 @@ At least one of `slot`, `block_hash`, `block_number`, or `builder_pubkey` is req
 | `builder_pubkey` | `0x` hex (48 bytes) | Filter by builder BLS public key. |
 | `limit` | `u64` | Maximum rows returned. Capped at `500` when `slot` is omitted; defaults to `500` when both `slot` and `block_number` are omitted. |
 
-### v2 Differences (`region`, `live_ts`, and Per-Region Rows)
+### V2 Differences (`region`, `live_ts`, and Per-Region Rows)
 
-v1 deduplicates submissions by `block_hash`. v2 returns **one entry per regional auction instance** without deduplicating `block_hash`, and adds `region` and `live_ts`:
+V1 deduplicates submissions by `block_hash`. V2 returns **one entry per regional auction instance** without deduplicating `block_hash`, and adds `region` and `live_ts`:
 
 ```json
 [
@@ -116,13 +121,12 @@ v1 deduplicates submissions by `block_hash`. v2 returns **one entry per regional
 ]
 ```
 
-- **Per-region rows:** When a builder submits the same block to both `LON` (`eu`) and `BHS` (`na`), v2 returns separate rows for each region with that region's arrival `timestamp_ms` and `live_ts`. Group by `(block_hash, region)` rather than assuming `block_hash` is unique.
+- **Per-region rows:** When a builder submits the same block to both `LON` (`eu`) and `BHS` (`na`), V2 returns separate rows for each region with that region's arrival `timestamp_ms` and `live_ts`. Group by `(block_hash, region)` rather than assuming `block_hash` is unique.
 - **`region` (`string | null`):** Regional instance that received the submission (`"LON"`, `"BHS"`, historical edge codes, or `null` for legacy rows).
-- **`live_ts` (`u64 | null`):** Unix timestamp in **nanoseconds** — serialized as an **unquoted 64-bit JSON integer** (unlike `timestamp` in seconds and `timestamp_ms` in milliseconds, which are quoted strings for Flashbots v1 compatibility) — recording when the bid became live in the auction:
+- **`live_ts` (`u64 | null`):** Unix timestamp in **nanoseconds** — serialized as an **unquoted 64-bit JSON integer** (unlike `timestamp` in seconds and `timestamp_ms` in milliseconds, which are quoted strings for Flashbots V1 compatibility) — recording when the bid became live in the auction:
   - Note for JavaScript / IEEE-754 parsers: 19-digit nanosecond integers exceed `Number.MAX_SAFE_INTEGER` (`9007199254740991`), so parse `live_ts` with 64-bit integer / `BigInt` support if you need sub-microsecond precision.
   - For **optimistic** submissions, `live_ts` is stamped synchronously once submission decoding, validation, and sorting complete.
   - For **non-optimistic** (simulated) submissions, `live_ts` records when simulation succeeded and the bid entered the auction. Because simulated `live_ts` updates are written asynchronously (retrying for up to 6 seconds if simulation finishes before the initial submission batch is flushed to Postgres), `live_ts` may be `null` briefly right after slot end, or permanently `null` if the bid failed/dropped simulation or predates `live_ts` tracking.
-- **Shared rate limit:** `/relay/v1/data/bidtraces/builder_blocks_received` and `/relay/v2/data/bidtraces/builder_blocks_received` share one `10 req/s` per-IP bucket per region.
 
 ## Validator Registration (`validator_registration`)
 
@@ -138,7 +142,7 @@ Returns `400` / `404` if the validator has not registered with Aestus.
 
 Query block-merging outcomes recorded by the relay:
 
-- **Merged blocks (`10 req/s` per IP):**
+- **Merged blocks:**
   ```
   GET /relay/v1/data/merged_blocks?slot={slot}
   ```

@@ -21,8 +21,6 @@ The `/relay/v1/builder/blocks` endpoint is likely going to have rate limiting ap
 
 ## Data API Endpoints
 
-High-cardinality [Data API](./data-api) endpoints are rate limited per client IP in each region:
+All [Data API](./data-api) endpoints — across both V1 and V2 (`/relay/v1/data/*` and `/relay/v2/data/*`) — share a single global **10 requests/second per IP** rate limit (plus an aggregate regional cap).
 
-- `/relay/v1/data/bidtraces/builder_blocks_received` and `/relay/v2/data/bidtraces/builder_blocks_received` share a single **10 requests/second per IP** limit (plus an aggregate regional cap).
-- `/relay/v1/data/merged_blocks` is limited to **10 requests/second per IP** (plus an aggregate regional cap).
-- `/relay/v1/data/bidtraces/proposer_payload_delivered`, `/relay/v2/data/bidtraces/proposer_payload_delivered`, `/relay/v1/data/validator_registration`, and `/relay/v1/data/merged_txs` are unthrottled, though v2 `proposer_payload_delivered` should be polled no faster than once every 12 seconds due to time-to-idle caching.
+In addition, `/relay/v2/data/bidtraces/proposer_payload_delivered` should be polled no faster than once every 12 seconds due to time-to-idle caching.
