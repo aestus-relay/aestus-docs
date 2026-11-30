@@ -63,3 +63,7 @@ Top bid WebSocket streams are available per-region and with geo-steering:
 | Hoodi | `wss://hoodi.aestus.live/relay/v2/builder/top_bid` |
 
 See [WebSockets](./websockets) for details on the stream format.
+
+## Data API
+
+Public v1 and v2 Data API endpoints are available on all regional and geo-steered hosts for querying delivered payloads, received builder bids, validator registrations, and merged blocks. See [Data API](./data-api) for paths, schemas, and rate limits.
