@@ -73,7 +73,7 @@ v2 returns the same fields as v1 plus `region`:
 
 ## Builder Bids Received (`builder_blocks_received`)
 
-Returns builder block submissions received by the relay.
+Returns builder block submissions received by the relay. Bid submission records are retained for **90 days**.
 
 - **v1:** `GET /relay/v1/data/bidtraces/builder_blocks_received`
 - **v2:** `GET /relay/v2/data/bidtraces/builder_blocks_received`
@@ -88,7 +88,7 @@ At least one of `slot`, `block_hash`, `block_number`, or `builder_pubkey` is req
 | `block_hash` | `0x` hex (32 bytes) | Filter by execution payload `block_hash`. |
 | `block_number` | `u64` | Execution `block_number`. Returns the full bid set for that block unless `limit` is specified. |
 | `builder_pubkey` | `0x` hex (48 bytes) | Filter by builder BLS public key. |
-| `limit` | `u64` | Maximum rows returned when `slot` is omitted (default `500`, max `500`). |
+| `limit` | `u64` | Maximum rows returned. Capped at `500` when `slot` is omitted; defaults to `500` when both `slot` and `block_number` are omitted. |
 
 ### v2 Differences (`region`, `live_ts`, and Per-Region Rows)
 
@@ -111,16 +111,17 @@ v1 deduplicates submissions by `block_hash`. v2 returns **one entry per regional
     "timestamp": "1764495611",
     "timestamp_ms": "1764495611842",
     "region": "LON",
-    "live_ts": 1764495611842
+    "live_ts": 1764495611842321059
   }
 ]
 ```
 
 - **Per-region rows:** When a builder submits the same block to both `LON` (`eu`) and `BHS` (`na`), v2 returns separate rows for each region with that region's arrival `timestamp_ms` and `live_ts`. Group by `(block_hash, region)` rather than assuming `block_hash` is unique.
 - **`region` (`string | null`):** Regional instance that received the submission (`"LON"`, `"BHS"`, historical edge codes, or `null` for legacy rows).
-- **`live_ts` (`number | null`):** Unix timestamp in milliseconds — serialized as a **JSON integer** (unlike `timestamp_ms`, which is a quoted string for Flashbots v1 compatibility) — recording when the bid became live in the auction after validation:
-  - For **optimistic** submissions, `live_ts` equals `timestamp_ms`.
-  - For **non-optimistic** (simulated) submissions, `live_ts` reflects when simulation succeeded (`live_ts >= timestamp_ms`), or `null` if the bid failed validation, was superseded before becoming live, or completed simulation after the submission batch was flushed to the database.
+- **`live_ts` (`u64 | null`):** Unix timestamp in **nanoseconds** — serialized as an **unquoted 64-bit JSON integer** (unlike `timestamp` in seconds and `timestamp_ms` in milliseconds, which are quoted strings for Flashbots v1 compatibility) — recording when the bid became live in the auction:
+  - Note for JavaScript / IEEE-754 parsers: 19-digit nanosecond integers exceed `Number.MAX_SAFE_INTEGER` (`9007199254740991`), so parse `live_ts` with 64-bit integer / `BigInt` support if you need sub-microsecond precision.
+  - For **optimistic** submissions, `live_ts` is stamped synchronously once submission decoding, validation, and sorting complete.
+  - For **non-optimistic** (simulated) submissions, `live_ts` records when simulation succeeded and the bid entered the auction. Because simulated `live_ts` updates are written asynchronously (retrying for up to 6 seconds if simulation finishes before the initial submission batch is flushed to Postgres), `live_ts` may be `null` briefly right after slot end, or permanently `null` if the bid failed/dropped simulation or predates `live_ts` tracking.
 - **Shared rate limit:** `/relay/v1/data/bidtraces/builder_blocks_received` and `/relay/v2/data/bidtraces/builder_blocks_received` share one `10 req/s` per-IP bucket per region.
 
 ## Validator Registration (`validator_registration`)
