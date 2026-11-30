@@ -1,32 +1,30 @@
 ---
 title: Data API
-sidebar_position: 5
+sidebar_position: 4
 ---
 
 # Data API
 
-The Aestus relay exposes public HTTP `GET` endpoints for querying delivered payloads, received builder bids, validator registrations, and merged block metadata on both `mainnet` and `hoodi`.
+Public HTTP `GET` endpoints for querying delivered payloads, received builder bids, validator registrations, and merged blocks on `mainnet` and `hoodi`.
 
-All Data API endpoints — across both V1 and V2 combined — share a global **[10 requests/second per IP](./rate-limits#data-api-endpoints)** rate limit.
+All Data API endpoints — across V1 and V2 combined — share a global **[10 requests/second per IP](./rate-limits#data-api-endpoints)** rate limit.
 
 ## V1 Endpoints
 
 | Endpoint | Description |
 | --- | --- |
-| `/relay/v1/data/bidtraces/proposer_payload_delivered` | Delivered block bidtraces (deduplicated by `block_hash`) |
-| `/relay/v1/data/bidtraces/builder_blocks_received` | Builder bid submissions (deduplicated by `block_hash`) |
-| `/relay/v1/data/validator_registration` | Latest signed validator registration for `pubkey` |
-| `/relay/v1/data/merged_blocks` | Block-merging summary and revenue split for `slot` |
-| `/relay/v1/data/merged_txs` | Inclusion status of `tx_hash` in a merged block for `slot` |
+| `/relay/v1/data/bidtraces/proposer_payload_delivered` | Delivered block bidtraces |
+| `/relay/v1/data/bidtraces/builder_blocks_received` | Builder bid submissions |
+| `/relay/v1/data/validator_registration` | Latest validator registration |
+| `/relay/v1/data/merged_blocks` | Merged block summary for a slot |
+| `/relay/v1/data/merged_txs` | Merged transaction status |
 
 ## V2 Endpoints
 
 | Endpoint | Description |
 | --- | --- |
 | `/relay/v2/data/bidtraces/proposer_payload_delivered` | Delivered block bidtraces with `region` |
-| `/relay/v2/data/bidtraces/builder_blocks_received` | Per-region builder bid submissions with `region` and `live_ts` |
-
-`validator_registration`, `merged_blocks`, and `merged_txs` are V1-only; `/relay/v2/data/*` paths exist only for `proposer_payload_delivered` and `builder_blocks_received`.
+| `/relay/v2/data/bidtraces/builder_blocks_received` | Per-region bid submissions with `region` and `live_ts` |
 
 ## Delivered Payloads (`proposer_payload_delivered`)
 
@@ -39,20 +37,20 @@ Returns bidtraces for blocks delivered to proposers through Aestus.
 
 All parameters are optional:
 
-| Parameter | Type | Description |
+| Param | Type | Notes |
 | --- | --- | --- |
-| `slot` | `u64` | Exact slot number. Cannot be combined with `cursor`. |
-| `cursor` | `u64` | Return payloads up to slot `cursor` for pagination. Cannot be combined with `slot`. |
-| `limit` | `u64` | Maximum rows returned (default `200`, max `200`). |
-| `block_hash` | `0x` hex (32 bytes) | Filter by execution payload `block_hash`. |
-| `block_number` | `u64` | Filter by execution `block_number`. |
-| `proposer_pubkey` | `0x` hex (48 bytes) | Filter by validator BLS public key. |
-| `builder_pubkey` | `0x` hex (48 bytes) | Filter by builder BLS public key. |
-| `order_by` | `string` | `value` (ascending) or `-value` (descending). Omit to sort by slot descending. |
+| `slot` | `u64` | Exact slot (cannot combine with `cursor`) |
+| `cursor` | `u64` | Pagination slot cursor (cannot combine with `slot`) |
+| `limit` | `u64` | Max rows returned (default `200`, max `200`) |
+| `block_hash` | `bytes32` | Execution `block_hash` |
+| `block_number` | `u64` | Execution `block_number` |
+| `proposer_pubkey` | `pubkey` | Validator BLS pubkey (`48 B` hex) |
+| `builder_pubkey` | `pubkey` | Builder BLS pubkey (`48 B` hex) |
+| `order_by` | `string` | `value` or `-value` (default: slot desc) |
 
-### V2 Differences and Polling Guidance
+### V1 & V2
 
-V2 returns the same fields as V1 plus `region`:
+V1 deduplicates delivered payloads by `block_hash` and omits `region`. V2 returns the same fields plus `region`:
 
 ```json
 [
@@ -73,12 +71,11 @@ V2 returns the same fields as V1 plus `region`:
 ]
 ```
 
-- **`region` (`string | null`):** Relay region that delivered the payload (`"LON"` for Europe / London, `"BHS"` for North America / Beauharnois). Historical rows may contain older edge region codes or `null` for blocks recorded before region tracking.
-- **Polling interval (`>= 12s` on V2):** Responses on `/relay/v2/data/bidtraces/proposer_payload_delivered` are cached with a 12-second time-to-idle (`TTI`) keyed by query parameters. Polling the exact same unfiltered query (for example `?limit=10`) more frequently than once every 12 seconds resets the idle timer and continues serving the cached response. Poll once per slot (`>= 12s`) or query specific `slot` / `cursor` values.
+- **`region`** (`string | null`): Relay region that delivered the payload.
 
 ## Builder Bids Received (`builder_blocks_received`)
 
-Returns builder block submissions received by the relay. Bid submission records are retained for **90 days**.
+Returns builder block submissions received by the relay (retained for **90 days**).
 
 - **V1:** `GET /relay/v1/data/bidtraces/builder_blocks_received`
 - **V2:** `GET /relay/v2/data/bidtraces/builder_blocks_received`
@@ -87,17 +84,17 @@ Returns builder block submissions received by the relay. Bid submission records 
 
 At least one of `slot`, `block_hash`, `block_number`, or `builder_pubkey` is required:
 
-| Parameter | Type | Description |
+| Param | Type | Notes |
 | --- | --- | --- |
-| `slot` | `u64` | Slot number. Returns the full bid set for that slot unless `limit` is specified. |
-| `block_hash` | `0x` hex (32 bytes) | Filter by execution payload `block_hash`. |
-| `block_number` | `u64` | Execution `block_number`. Returns the full bid set for that block unless `limit` is specified. |
-| `builder_pubkey` | `0x` hex (48 bytes) | Filter by builder BLS public key. |
-| `limit` | `u64` | Maximum rows returned. Capped at `500` when `slot` is omitted; defaults to `500` when both `slot` and `block_number` are omitted. |
+| `slot` | `u64` | Target slot (returns full slot unless `limit` is set) |
+| `block_hash` | `bytes32` | Execution `block_hash` |
+| `block_number` | `u64` | Execution `block_number` |
+| `builder_pubkey` | `pubkey` | Builder BLS pubkey (`48 B` hex) |
+| `limit` | `u64` | Max rows (default/max `500` when `slot` is omitted) |
 
-### V2 Differences (`region`, `live_ts`, and Per-Region Rows)
+### V1 & V2
 
-V1 deduplicates submissions by `block_hash`. V2 returns **one entry per regional auction instance** without deduplicating `block_hash`, and adds `region` and `live_ts`:
+V1 deduplicates submissions by `block_hash`. V2 returns per-region submission rows and adds `region` and `live_ts`:
 
 ```json
 [
@@ -121,16 +118,14 @@ V1 deduplicates submissions by `block_hash`. V2 returns **one entry per regional
 ]
 ```
 
-- **Per-region rows:** When a builder submits the same block to both `LON` (`eu`) and `BHS` (`na`), V2 returns separate rows for each region with that region's arrival `timestamp_ms` and `live_ts`. Group by `(block_hash, region)` rather than assuming `block_hash` is unique.
-- **`region` (`string | null`):** Regional instance that received the submission (`"LON"`, `"BHS"`, historical edge codes, or `null` for legacy rows).
-- **`live_ts` (`u64 | null`):** Unix timestamp in **nanoseconds** — serialized as an **unquoted 64-bit JSON integer** (unlike `timestamp` in seconds and `timestamp_ms` in milliseconds, which are quoted strings for Flashbots V1 compatibility) — recording when the bid became live in the auction:
-  - Note for JavaScript / IEEE-754 parsers: 19-digit nanosecond integers exceed `Number.MAX_SAFE_INTEGER` (`9007199254740991`), so parse `live_ts` with 64-bit integer / `BigInt` support if you need sub-microsecond precision.
-  - For **optimistic** submissions, `live_ts` is stamped synchronously once submission decoding, validation, and sorting complete.
-  - For **non-optimistic** (simulated) submissions, `live_ts` records when simulation succeeded and the bid entered the auction. Because simulated `live_ts` updates are written asynchronously (retrying for up to 6 seconds if simulation finishes before the initial submission batch is flushed to Postgres), `live_ts` may be `null` briefly right after slot end, or permanently `null` if the bid failed/dropped simulation or predates `live_ts` tracking.
+- **`region`** (`string | null`): Regional instance that received the submission.
+- **`live_ts`** (`u64 | null`): Unix timestamp in nanoseconds — 64-bit JSON integer.
+  - **Optimistic submissions:** `live_ts` is stamped synchronously after sorting.
+  - **Non-optimistic (simulated) submissions:** `live_ts` records when simulation succeeded and the bid entered the auction.
 
 ## Validator Registration (`validator_registration`)
 
-Returns the latest signed registration record for a validator BLS public key:
+Returns the latest signed validator registration for `pubkey`:
 
 ```
 GET /relay/v1/data/validator_registration?pubkey={bls_pubkey}
@@ -140,15 +135,93 @@ Returns `400` / `404` if the validator has not registered with Aestus.
 
 ## Merged Blocks and Transactions (`merged_blocks`, `merged_txs`)
 
-Query block-merging outcomes recorded by the relay:
+### Merged Blocks (`merged_blocks`)
 
-- **Merged blocks:**
-  ```
-  GET /relay/v1/data/merged_blocks?slot={slot}
-  ```
-  Returns merged block metadata for `slot`, including `original_block_hash`, `block_hash`, `original_value`, `proposer_value`, `total_merged_value`, `base_builder_revenue`, `relay_revenue`, transaction/blob/gas counts, and `builder_inclusions`.
-- **Merged transactions:**
-  ```
-  GET /relay/v1/data/merged_txs?slot={slot}&tx_hash={tx_hash}
-  ```
-  Returns whether `tx_hash` was merged in `slot` (`merged: true | false`), along with `block_hash`, `base_block_hash`, or rejection `reason` when recorded. Returns `404` when no merge record exists for `(slot, tx_hash)`.
+```
+GET /relay/v1/data/merged_blocks?slot={slot}
+```
+
+Returns block-merging outcomes recorded for `slot`:
+
+```json
+[
+  {
+    "slot": "15768200",
+    "block_number": "26528152",
+    "original_block_hash": "0x5ad8f5634e868f8f405bad5616710e3ab46392252377ed9784a4ab2d1998edff",
+    "block_hash": "0x21df2987bbd9b01289b421d07489f04626f242608bb05d8f1df800b96edf0d54",
+    "original_value": "37856054439214455",
+    "proposer_value": "37866217224985407",
+    "total_merged_value": "57447029043808",
+    "base_builder_revenue": "10162785770952",
+    "relay_revenue": "26958671730952",
+    "original_tx_count": "376",
+    "merged_tx_count": "386",
+    "original_blob_count": "12",
+    "merged_blob_count": "12",
+    "original_gas_used": 41676260,
+    "merged_gas_used": 42518274,
+    "builder_inclusions": {
+      "0x4838b106fce9647bdf1e7877bf73ce8b0bad5f97": {
+        "contribution": "57447029043808",
+        "revenue": "10162785770952",
+        "txs": [
+          "0x585f70380c825e876a86e70599e0b29055036659fe70cc22007d2223941ba192",
+          "0x3c2d1705cea305eb4a785c22b654e1b6628c317988a53a769262997a4981afd2"
+        ],
+        "builder_id": "titan",
+        "builder_pubkey": "0xa4ff9200f6e2848926987dd96059635d55656524a4fec681d537d05500cf96295eac30ae219a621d8a09e6d079f9245e"
+      }
+    }
+  }
+]
+```
+
+| Field | Description |
+| --- | --- |
+| `original_block_hash` / `block_hash` | Base block hash and final merged block hash |
+| `original_value` | Base bid value in wei before merging |
+| `proposer_value` | Total wei paid to proposer (`original_value` + merge share) |
+| `total_merged_value` | Gross wei added by merged orders |
+| `base_builder_revenue` | Base builder's wei share of merge uplift |
+| `relay_revenue` | Relay's wei share of merge uplift |
+| `original_*` / `merged_*` | Tx count, blob count, and gas used before/after merging |
+| `builder_inclusions` | Per-donor map (keyed by fee recipient) with `contribution`, net `revenue`, merged `txs`, `builder_id`, and `builder_pubkey` |
+
+### Merged Transactions (`merged_txs`)
+
+```
+GET /relay/v1/data/merged_txs?slot={slot}&tx_hash={tx_hash}
+```
+
+Returns whether `tx_hash` was included in a delivered merged block for `slot` (`404` if no merge record exists for `(slot, tx_hash)`).
+
+**Included (`merged: true`):**
+
+```json
+{
+  "slot": "15768154",
+  "tx_hash": "0x4a2a9fd2c6cca2a79bfa31d9be6cc31eef9c976a08103b78ddd0121896e30600",
+  "block_hash": "0xf6701b459ad1116fd27795a0f0596cedab3495f0b0f20e8c3876cfbd4e7c7df0",
+  "merged": true
+}
+```
+
+**Skipped (`merged: false`):**
+
+```json
+{
+  "slot": "15768154",
+  "tx_hash": "0x91c0b8e73a115e04d7f84e2968b12a7e5c30f1a8d2c4b6e08f91a23c4d5e6f70",
+  "base_block_hash": "0x5ad8f5634e868f8f405bad5616710e3ab46392252377ed9784a4ab2d1998edff",
+  "merged": false,
+  "reason": "duplicate"
+}
+```
+
+| Field | Description |
+| --- | --- |
+| `merged` | `true` if included in the delivered block, `false` otherwise |
+| `block_hash` | Final merged block hash (when `merged: true`) |
+| `base_block_hash` | Base block hash evaluated against (when `merged: false`) |
+| `reason` | Exclusion reason when `merged: false` (`zero_payment`, `out_of_space`, `replaced`, `invalid`, `duplicate`) |

@@ -53,20 +53,16 @@ https://0x98f0ef62f00780cf8eb06701a7d22725b9437d4768bb19b363e882ae87129945ec206e
 https://0x98f0ef62f00780cf8eb06701a7d22725b9437d4768bb19b363e882ae87129945ec206ec2dc16933f31d983f8225772b6@filter.hoodi.aestus.live
 ```
 
-## WebSocket Streams
+## Top Bid Stream
 
-Top bid WebSocket streams are available per-region and with geo-steering:
+Real-time top-bid updates are available over both **TCP (WebSocket)** and **UDP**:
 
-| Network | Endpoint |
-|---------|----------|
+| Network | WebSocket (TCP) |
+| --- | --- |
 | Mainnet | `wss://mainnet.aestus.live/relay/v2/builder/top_bid` |
 | Hoodi | `wss://hoodi.aestus.live/relay/v2/builder/top_bid` |
 
-See [WebSockets](./websockets) for details on the stream format.
-
-## UDP Top Bid Stream
-
-A UDP top bid stream is available for testing on mainnet. It carries the same update as the v2 WebSocket. See [UDP Top Bid](./udp) for the format. Contact us for the endpoint, an API key, and connection details on [Telegram](https://t.me/AestusRelay) or via [email](mailto:contact@aestus.live).
+A reliable **UDP** top-bid stream carrying the same 188-byte nanosecond SSZ update is also available for testing on `mainnet` (contact us on [Telegram](https://t.me/AestusRelay) or via [email](mailto:contact@aestus.live)). See [Top Bid Stream](./top-bid-stream) for both transports and wire formats.
 
 ## Data API
 
