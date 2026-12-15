@@ -19,6 +19,7 @@ Both networks run in multiple regions (EU, US) with geo-steering. Traffic is aut
 ## Quick Links
 
 - [Relay Endpoints](./endpoints/relay-endpoints)
+- [Hoodi and Glamsterdam](./validator/hoodi-glamsterdam.md)
 - [Optimistic Submissions](./builder/optimistic-submissions)
 - [Timing Games](./validator/timing-games)
 - [Rate Limits](./endpoints/rate-limits)

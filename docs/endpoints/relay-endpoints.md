@@ -37,6 +37,8 @@ We also provide dedicated paths that bypass load balancing. These require an API
 
 ## Hoodi (Testnet)
 
+[Hoodi and Glamsterdam configuration](../validator/hoodi-glamsterdam.md)
+
 | Endpoint | Description |
 |----------|-------------|
 | `https://hoodi.aestus.live` | Primary endpoint (geo-steered) |
@@ -45,12 +47,12 @@ We also provide dedicated paths that bypass load balancing. These require an API
 
 **Relay URL:**
 ```
-https://0x98f0ef62f00780cf8eb06701a7d22725b9437d4768bb19b363e882ae87129945ec206ec2dc16933f31d983f8225772b6@hoodi.aestus.live
+https://0xb521be5a203f0d67e53c3acafbe68e25cf0e44a970b3f9fe10a608f2d1e56a153b253e5d4622bd5073b93482ef5d50fb@hoodi.aestus.live
 ```
 
 **Filtering (OFAC):**
 ```
-https://0x98f0ef62f00780cf8eb06701a7d22725b9437d4768bb19b363e882ae87129945ec206ec2dc16933f31d983f8225772b6@filter.hoodi.aestus.live
+https://0xb521be5a203f0d67e53c3acafbe68e25cf0e44a970b3f9fe10a608f2d1e56a153b253e5d4622bd5073b93482ef5d50fb@filter.hoodi.aestus.live
 ```
 
 ## Top Bid Stream

@@ -5,7 +5,7 @@ sidebar_position: 3
 
 # Top Bid Stream
 
-The Aestus relay pushes real-time top-bid updates as auction state changes over both **TCP (WebSocket)** and **UDP**. Proposers should still use HTTP `getHeader` when sourcing a full signed block bid.
+The Aestus relay pushes real-time top-bid updates as auction state changes over both **TCP (WebSocket)** and **UDP**. For signed bids on Hoodi, see [proposer bid streaming](../validator/hoodi-glamsterdam.md#websocket-bid-streaming).
 
 Both transports deliver the same **188-byte little-endian SSZ** payload, compatible with the [Titan Relay spec](https://docs.titanrelay.xyz/builders/builder-integration#websocket-topbid-stream).
 
